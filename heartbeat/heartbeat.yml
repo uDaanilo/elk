@@ -1,0 +1,93 @@
+###################### Heartbeat Configuration ######################
+
+# Configure monitors to check service availability
+heartbeat.monitors:
+
+# Monitor Elasticsearch
+- type: http
+  id: elasticsearch-monitor
+  name: Elasticsearch
+  urls: ["http://elasticsearch:9200"]
+  schedule: '@every 10s'
+  check.request:
+    method: GET
+    headers:
+      Authorization: 'Basic ZWxhc3RpYzphZG1pbjEyMw=='  # elastic:admin123 in base64
+  check.response:
+    status: [200]
+
+# Monitor Kibana
+- type: http
+  id: kibana-monitor
+  name: Kibana
+  urls: ["http://kibana:5601/api/status"]
+  schedule: '@every 10s'
+  check.request:
+    method: GET
+    headers:
+      Authorization: 'Basic ZWxhc3RpYzphZG1pbjEyMw=='  # elastic:admin123 in base64
+  check.response:
+    status: [200]
+
+# Monitor APM Server
+- type: http
+  id: apm-monitor
+  name: APM Server
+  urls: ["http://apm-server:8200"]
+  schedule: '@every 10s'
+  check.response:
+    status: [200]
+
+# Monitor Node.js Application
+- type: http
+  id: nodejs-monitor
+  name: Node.js App
+  urls: ["http://node-app:3000/health"]
+  schedule: '@every 10s'
+  check.response:
+    status: [200]
+    body:
+      - '"status":"healthy"'
+
+# Monitor Logstash (TCP port check)
+- type: tcp
+  id: logstash-monitor
+  name: Logstash
+  hosts: ["logstash:5000"]
+  schedule: '@every 10s'
+
+###################### Processors ######################
+
+processors:
+  - add_cloud_metadata: ~
+  - add_docker_metadata: ~
+  - add_host_metadata: ~
+  - add_observer_metadata:
+      geo:
+        name: "elk-stack-local"
+        location: "0.0, 0.0"
+
+###################### Output Configuration ######################
+
+# Output to Elasticsearch
+output.elasticsearch:
+  hosts: ["elasticsearch:9200"]
+  username: "elastic"
+  password: "admin123"
+
+# Setup Kibana dashboards
+setup.kibana:
+  host: "kibana:5601"
+  username: "elastic"
+  password: "admin123"
+
+# Setup Elasticsearch index templates and ILM
+setup.ilm.enabled: true
+setup.template.enabled: true
+setup.dashboards.enabled: false  # Disabled - use Kibana Uptime app instead
+
+###################### Logging ######################
+
+logging.level: info
+logging.to_stderr: true
+logging.metrics.enabled: false

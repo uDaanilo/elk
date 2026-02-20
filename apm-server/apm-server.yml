@@ -1,0 +1,69 @@
+# APM Server 8.x Standalone Configuration
+
+apm-server:
+  host: "0.0.0.0:8200"
+  
+  # RUM (Real User Monitoring) support
+  rum:
+    enabled: true
+    allow_origins: ['*']
+    allow_headers: ["*"]
+  
+  # Auth configuration - allow anonymous access
+  auth:
+    anonymous:
+      enabled: true
+      allow_agent: ['rum-js', 'js-base', 'apm-agent-nodejs', 'nodejs', 'js-base']
+      allow_service: ['*']
+      rate_limit:
+        event_limit: 300
+        ip_limit: 1000
+    secret_token: "apm_secret_token_change_me"
+
+# Output to Elasticsearch
+output.elasticsearch:
+  hosts: ["elasticsearch:9200"]
+  protocol: "http"
+  username: "elastic"
+  password: "admin123"
+  
+  # Use legacy index names (pre-8.0 style) to avoid integration requirement
+  indices:
+    - index: "apm-%{[observer.version]}-sourcemap"
+      when.contains:
+        processor.event: "sourcemap"
+    - index: "apm-%{[observer.version]}-error-%{+yyyy.MM.dd}"
+      when.contains:
+        processor.event: "error"
+    - index: "apm-%{[observer.version]}-transaction-%{+yyyy.MM.dd}"
+      when.contains:
+        processor.event: "transaction"
+    - index: "apm-%{[observer.version]}-span-%{+yyyy.MM.dd}"
+      when.contains:
+        processor.event: "span"
+    - index: "apm-%{[observer.version]}-metric-%{+yyyy.MM.dd}"
+      when.contains:
+        processor.event: "metric"
+    - index: "apm-%{[observer.version]}-profile-%{+yyyy.MM.dd}"
+      when.contains:
+        processor.event: "profile"
+
+# Kibana configuration  
+apm-server.kibana:
+  enabled: true
+  host: "kibana:5601"
+
+# Template and ILM settings
+setup.template:
+  enabled: true
+  name: "apm"
+  pattern: "apm-*"
+  
+setup.ilm:
+  enabled: false
+
+# Logging
+logging:
+  level: info
+  to_files: false
+  to_stderr: true
